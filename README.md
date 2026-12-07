@@ -241,36 +241,58 @@ See the original [Playwright Documentation](https://playwright.dev/docs/intro) a
 
 ## Extended Patchright API
 #### **`evaluate`** Method <sub>([`Frame.evaluate`](https://playwright.dev/docs/api/class-frame#frame-evaluate), [`Page.evaluate`](https://playwright.dev/docs/api/class-page#page-evaluate),  [`Locator.evaluate`](https://playwright.dev/docs/api/class-locator#locator-evaluate),  [`Worker.evaluate`](https://playwright.dev/docs/api/class-worker#worker-evaluate),  [`JSHandle.evaluate`](https://playwright.dev/docs/api/class-jshandle#js-handle-evaluate))</sub>
-- Added `isolatedContext`  to choose Execution Context (Main/Isolated). `Bool` (*optional*, Defaults to `true`)
+- Added the `isolatedContext` option to choose Execution Context (Main/Isolated). `Bool` (*optional*, Defaults to `true`)
 ```diff
 object.evaluate(
     pageFunction: Function | string,
     arg?: Arg,
-    ...,
-+   isolatedContext: boolean = true
+    options?: {
+        ...,
++       isolatedContext?: boolean = true
+    }
 )
 ```
 
 #### **`evaluateHandle`** Method <sub>([`Frame.evaluateHandle`](https://playwright.dev/docs/api/class-frame#frame-evaluate-handle), [`Page.evaluateHandle`](https://playwright.dev/docs/api/class-page#page-evaluate-handle), [`Locator.evaluateHandle`](https://playwright.dev/docs/api/class-locator#locator-evaluate-handle), [`Worker.evaluateHandle`](https://playwright.dev/docs/api/class-worker#worker-evaluate-handle), [`JSHandle.evaluateHandle`](https://playwright.dev/docs/api/class-jshandle#js-handle-evaluate-handle))</sub>
-- Added `isolatedContext`  to choose Execution Context (Main/Isolated). `Bool` (*optional*, Defaults to `true`)
+- Added the `isolatedContext` option to choose Execution Context (Main/Isolated). `Bool` (*optional*, Defaults to `true`)
 ```diff
 object.evaluateHandle(
     pageFunction: Function | string,
     arg?: Arg,
-    ...,
-+   isolatedContext: boolean = true
+    options?: {
+        ...,
++       isolatedContext?: boolean = true
+    }
 )
 ```
 
-#### **`evaluateAll`** Method <sub>([`Locator.evaluateAll`](https://playwright.dev/docs/api/class-locator#locator-evaluate-all))</sub>
-- Added `isolated_context`  to choose Execution Context (Main/Isolated). `Bool` (*optional*, Defaults to `True`)
+#### **`evaluateAll`** / **`$eval`** / **`$$eval`** Method <sub>([`Locator.evaluateAll`](https://playwright.dev/docs/api/class-locator#locator-evaluate-all), [`Page.$eval`](https://playwright.dev/docs/api/class-page#page-eval-on-selector), [`Frame.$eval`](https://playwright.dev/docs/api/class-frame#frame-eval-on-selector), [`Page.$$eval`](https://playwright.dev/docs/api/class-page#page-eval-on-selector-all), [`Frame.$$eval`](https://playwright.dev/docs/api/class-frame#frame-eval-on-selector-all), [`ElementHandle.$eval`](https://playwright.dev/docs/api/class-elementhandle#element-handle-eval-on-selector), [`ElementHandle.$$eval`](https://playwright.dev/docs/api/class-elementhandle#element-handle-eval-on-selector-all))</sub>
+- Added the `isolatedContext` option to choose Execution Context (Main/Isolated). `Bool` (*optional*, Defaults to `true`)
 ```diff
 Locator.evaluateAll(
     pageFunction: Function | string,
     arg?: Arg,
-    ...,
-+   isolatedContext: boolean = true
++   options?: { isolatedContext?: boolean = true }
 )
+```
+
+#### **`waitForFunction`** Method <sub>([`Page.waitForFunction`](https://playwright.dev/docs/api/class-page#page-wait-for-function), [`Frame.waitForFunction`](https://playwright.dev/docs/api/class-frame#frame-wait-for-function), [`Locator.waitForFunction`](https://playwright.dev/docs/api/class-locator#locator-wait-for-function))</sub>
+- Added the `isolatedContext` option to choose Execution Context (Main/Isolated). `Bool` (*optional*, Defaults to `true`)
+```diff
+object.waitForFunction(
+    pageFunction: Function | string,
+    arg?: Arg,
+    options?: {
+        ...,
++       isolatedContext?: boolean = true
+    }
+)
+```
+
+#### Main World Evaluation
+Pass `isolatedContext: false` to run in the main world. Only these evaluations get a user gesture, which APIs like `window.open` need.
+```js
+await page.evaluate(() => window.someGlobal, undefined, { isolatedContext: false });
 ```
 
 ---

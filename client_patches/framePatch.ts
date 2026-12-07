@@ -1,5 +1,5 @@
 import { type Project, SyntaxKind } from "ts-morph";
-import { addChannelCallProperty, assertDefined, bumpAssertMaxArguments } from "./utils.ts";
+import { addAssertEvaluateOptions, addChannelCallProperty, assertDefined, bumpAssertMaxArguments } from "./utils.ts";
 
 // ---------------
 // client/frame.ts
@@ -30,18 +30,6 @@ export function patchFrame(project: Project) {
 
 	// -- evaluate Method --
 	const evaluateMethod = frameClass.getMethodOrThrow("evaluate");
-	evaluateMethod.addParameter({
-		name: "isolatedContext",
-		type: "boolean",
-		initializer: "true",
-	});
-	const evaluateAssertCall = assertDefined(
-		evaluateMethod.getFirstDescendant(node =>
-			node.isKind(SyntaxKind.CallExpression) &&
-			node.getText().includes("assertMaxArguments")
-		)
-	).asKindOrThrow(SyntaxKind.CallExpression);
-	bumpAssertMaxArguments(evaluateAssertCall);
 	// Modify the function call inside the return statement to include 'isolatedContext'
 	const evaluateExpressionCall = assertDefined(
 		evaluateMethod.getFirstDescendant(node =>
@@ -49,22 +37,10 @@ export function patchFrame(project: Project) {
 			node.getText().includes("this._channel.evaluateExpression")
 		)
 	).asKindOrThrow(SyntaxKind.CallExpression);
-	addChannelCallProperty(evaluateExpressionCall, "isolatedContext", "isolatedContext");
+	addChannelCallProperty(evaluateExpressionCall, "isolatedContext", "options?.isolatedContext ?? true");
 
 	// -- evaluateHandle Method --
 	const evaluateHandleMethod = frameClass.getMethodOrThrow("evaluateHandle");
-	evaluateHandleMethod.addParameter({
-		name: "isolatedContext",
-		type: "boolean",
-		initializer: "true",
-	});
-	const evaluateHandleAssertCall = assertDefined(
-		evaluateHandleMethod.getFirstDescendant(node =>
-			node.isKind(SyntaxKind.CallExpression) &&
-			node.getText().includes("assertMaxArguments")
-		)
-	).asKindOrThrow(SyntaxKind.CallExpression);
-	bumpAssertMaxArguments(evaluateHandleAssertCall);
 	// Modify the function call inside the return statement to include 'isolatedContext'
 	const evaluateHandleExpressionCall = assertDefined(
 		evaluateHandleMethod.getFirstDescendant(node =>
@@ -72,14 +48,37 @@ export function patchFrame(project: Project) {
 			node.getText().includes("this._channel.evaluateExpression")
 		)
 	).asKindOrThrow(SyntaxKind.CallExpression);
-	addChannelCallProperty(evaluateHandleExpressionCall, "isolatedContext", "isolatedContext");
+	addChannelCallProperty(evaluateHandleExpressionCall, "isolatedContext", "options?.isolatedContext ?? true");
+
+	// -- $eval Method --
+	const evalOnSelectorSingleMethod = frameClass.getMethodOrThrow("$eval");
+	evalOnSelectorSingleMethod.addParameter({
+		name: "options",
+		type: "{ isolatedContext?: boolean }",
+		hasQuestionToken: true,
+	});
+	const evalOnSelectorSingleAssertCall = assertDefined(
+		evalOnSelectorSingleMethod.getFirstDescendant(node =>
+			node.isKind(SyntaxKind.CallExpression) &&
+			node.getText().includes("assertMaxArguments")
+		)
+	).asKindOrThrow(SyntaxKind.CallExpression);
+	bumpAssertMaxArguments(evalOnSelectorSingleAssertCall);
+	addAssertEvaluateOptions(evalOnSelectorSingleMethod);
+	const evalOnSelectorSingleExpressionCall = assertDefined(
+		evalOnSelectorSingleMethod.getFirstDescendant(node =>
+			node.isKind(SyntaxKind.CallExpression) &&
+			node.getExpression().getText() === "this._channel.evalOnSelector"
+		)
+	).asKindOrThrow(SyntaxKind.CallExpression);
+	addChannelCallProperty(evalOnSelectorSingleExpressionCall, "isolatedContext", "options?.isolatedContext ?? true");
 
 	// -- $$eval Method --
 	const evalOnSelectorMethod = frameClass.getMethodOrThrow("$$eval");
 	evalOnSelectorMethod.addParameter({
-		name: "isolatedContext",
-		type: "boolean",
-		initializer: "true",
+		name: "options",
+		type: "{ isolatedContext?: boolean }",
+		hasQuestionToken: true,
 	});
 	const evalOnSelectorAssertCall = assertDefined(
 		evalOnSelectorMethod.getFirstDescendant(node =>
@@ -88,6 +87,7 @@ export function patchFrame(project: Project) {
 		)
 	).asKindOrThrow(SyntaxKind.CallExpression);
 	bumpAssertMaxArguments(evalOnSelectorAssertCall);
+	addAssertEvaluateOptions(evalOnSelectorMethod);
 	// Modify the function call inside the return statement to include 'isolatedContext'
 	const evalOnSelectorExpressionCall = assertDefined(
 		evalOnSelectorMethod.getFirstDescendant(node =>
@@ -95,5 +95,17 @@ export function patchFrame(project: Project) {
 			node.getText().includes("this._channel.evalOnSelectorAll")
 		)
 	).asKindOrThrow(SyntaxKind.CallExpression);
-	addChannelCallProperty(evalOnSelectorExpressionCall, "isolatedContext", "isolatedContext");
+	addChannelCallProperty(evalOnSelectorExpressionCall, "isolatedContext", "options?.isolatedContext ?? true");
+
+	// -- waitForFunction Method --
+	// Poll in the isolated world by default, like evaluate.
+	const waitForFunctionMethod = frameClass.getMethodOrThrow("waitForFunction");
+	waitForFunctionMethod.getParameterOrThrow("options").setType("WaitForFunctionOptions & { isolatedContext?: boolean }");
+	const waitForFunctionCall = assertDefined(
+		waitForFunctionMethod.getFirstDescendant(node =>
+			node.isKind(SyntaxKind.CallExpression) &&
+			node.getExpression().getText() === "this._channel.waitForFunction"
+		)
+	).asKindOrThrow(SyntaxKind.CallExpression);
+	addChannelCallProperty(waitForFunctionCall, "isolatedContext", "options.isolatedContext ?? true");
 }

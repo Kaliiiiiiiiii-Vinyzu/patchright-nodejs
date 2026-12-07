@@ -1,5 +1,5 @@
 import { type Project, SyntaxKind } from "ts-morph";
-import { assertDefined } from "./utils.ts";
+import { addChannelCallProperty, assertDefined } from "./utils.ts";
 
 // -----------------
 // client/locator.ts
@@ -11,45 +11,31 @@ export function patchLocator(project: Project) {
 	// ------- Locator Class -------
 	const locatorClass = locatorSourceFile.getClassOrThrow("Locator");
 	
-	// -- evaluate Method --
-	const evaluateMethod = locatorClass.getMethodOrThrow("evaluate");
-	evaluateMethod.addParameter({
-		name: "isolatedContext",
-		type: "boolean",
-		initializer: "true",
-	});
-	const evaluateCall = assertDefined(
-		evaluateMethod
-			.getDescendantsOfKind(SyntaxKind.CallExpression)
-			.find(call => call.getExpression().getText() === "h.evaluate")
-	);
-	evaluateCall.addArgument("isolatedContext");
-
-	// -- evaluateHandle Method --
-	const evaluateHandleMethod = locatorClass.getMethodOrThrow("evaluateHandle");
-	evaluateHandleMethod.addParameter({
-		name: "isolatedContext",
-		type: "boolean",
-		initializer: "true",
-	});
-	const evaluateHandleCall = assertDefined(
-		evaluateHandleMethod
-			.getDescendantsOfKind(SyntaxKind.CallExpression)
-			.find(call => call.getExpression().getText() === "h.evaluateHandle")
-	);
-	evaluateHandleCall.addArgument("isolatedContext");
-
 	// -- evaluateAll Method --
 	const evaluateAllMethod = locatorClass.getMethodOrThrow("evaluateAll");
 	evaluateAllMethod.addParameter({
-		name: "isolatedContext",
-		type: "boolean",
-		initializer: "true",
+		name: "options",
+		type: "{ isolatedContext?: boolean }",
+		hasQuestionToken: true,
 	});
 	const evaluateAllCall = assertDefined(
 		evaluateAllMethod
 			.getDescendantsOfKind(SyntaxKind.CallExpression)
 			.find(call => call.getExpression().getText() === "this._frame.$$eval")
 	);
-	evaluateAllCall.addArgument("isolatedContext");
+	evaluateAllCall.addArgument("options");
+
+	// -- waitForFunction Method --
+	// Poll in the isolated world by default, like Frame.waitForFunction.
+	const waitForFunctionMethod = locatorClass.getMethodOrThrow("waitForFunction");
+	waitForFunctionMethod.getParameterOrThrow("options").setType("TimeoutOptions & { isolatedContext?: boolean }");
+	addChannelCallProperty(
+		assertDefined(
+			waitForFunctionMethod
+				.getDescendantsOfKind(SyntaxKind.CallExpression)
+				.find(call => call.getExpression().getText() === "this._frame._channel.waitForFunction"),
+		),
+		"isolatedContext",
+		"options?.isolatedContext ?? true",
+	);
 }

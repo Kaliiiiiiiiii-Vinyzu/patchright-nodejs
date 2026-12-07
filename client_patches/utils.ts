@@ -1,4 +1,4 @@
-import { type CallExpression, Node, SyntaxKind } from "ts-morph";
+import { type CallExpression, type MethodDeclaration, Node, SyntaxKind } from "ts-morph";
 
 export function assertDefined<T>(value: T | undefined | null, name?: string): T {
 	if (value == null) throw new Error(`Required value${name ? ` "${name}"` : ""} is null or undefined`);
@@ -18,4 +18,10 @@ export function addChannelCallProperty(call: CallExpression, name: string, initi
 		"channel call options",
 	);
 	objectArgument.addPropertyAssignment({ name, initializer });
+}
+
+// Reject a positional isolatedContext boolean from older Patchright versions, like upstream evaluate does.
+export function addAssertEvaluateOptions(method: MethodDeclaration) {
+	const assertStatement = method.getStatements().find(statement => statement.getText().startsWith("assertMaxArguments("));
+	method.insertStatements(assertStatement ? assertStatement.getChildIndex() + 1 : 0, "assertEvaluateOptions(options);");
 }

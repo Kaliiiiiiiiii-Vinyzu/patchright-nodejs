@@ -10,7 +10,7 @@ import {
 
 
 
-function addIsolatedContextParameter(typesSourceFile: SourceFile, interfaceName: string, methodNames: string[]): void {
+function addIsolatedContextOption(typesSourceFile: SourceFile, interfaceName: string, methodNames: string[]): void {
 	const targetInterface = typesSourceFile.getInterface(interfaceName)!;
 	const evaluateSignatures = targetInterface
 		.getMembers()
@@ -20,11 +20,16 @@ function addIsolatedContextParameter(typesSourceFile: SourceFile, interfaceName:
 		);
 
 	evaluateSignatures.forEach(method => {
-		method.addParameter({
-			name: "isolatedContext",
-			type: "boolean",
-			hasQuestionToken: true,
-		});
+		const optionsType = method.getParameter("options")?.getTypeNodeOrThrow().asKindOrThrow(SyntaxKind.TypeLiteral);
+		if (optionsType) {
+			optionsType.replaceWithText(optionsType.getText().replace(/ }$/, ", isolatedContext?: boolean }"));
+		} else {
+			method.addParameter({
+				name: "options",
+				type: "{ isolatedContext?: boolean }",
+				hasQuestionToken: true,
+			});
+		}
 	});
 }
 
@@ -36,11 +41,15 @@ function patchTypesDeclarations(): void {
 	});
 
 	const typesSourceFile = project.addSourceFileAtPath("packages/playwright-core/types/types.d.ts");
-	addIsolatedContextParameter(typesSourceFile, "Page", ["evaluate", "evaluateHandle"]);
-	addIsolatedContextParameter(typesSourceFile, "Worker", ["evaluate", "evaluateHandle"]);
-	addIsolatedContextParameter(typesSourceFile, "Frame", ["evaluate", "evaluateHandle", "evaluateAll"]);
-	addIsolatedContextParameter(typesSourceFile, "Locator", ["evaluate", "evaluateHandle"]);
-	addIsolatedContextParameter(typesSourceFile, "JSHandle", ["evaluate", "evaluateHandle"]);
+	addIsolatedContextOption(typesSourceFile, "Page", ["evaluate", "evaluateHandle", "$eval", "$$eval"]);
+	addIsolatedContextOption(typesSourceFile, "Worker", ["evaluate", "evaluateHandle"]);
+	addIsolatedContextOption(typesSourceFile, "Frame", ["evaluate", "evaluateHandle", "$eval", "$$eval"]);
+	addIsolatedContextOption(typesSourceFile, "Locator", ["evaluate", "evaluateHandle", "evaluateAll", "waitForFunction"]);
+	addIsolatedContextOption(typesSourceFile, "JSHandle", ["evaluate", "evaluateHandle"]);
+	addIsolatedContextOption(typesSourceFile, "ElementHandle", ["$eval", "$$eval"]);
+	typesSourceFile
+		.getInterfaceOrThrow("PageWaitForFunctionOptions")
+		.addProperty({ name: "isolatedContext", type: "boolean", hasQuestionToken: true });
 
 	project.saveSync();
 }
