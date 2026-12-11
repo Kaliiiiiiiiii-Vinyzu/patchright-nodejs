@@ -34,7 +34,7 @@ export function patchClientHelper(project: Project) {
 				return;
 			const module = {};
 			\${rawUtilityScriptSource.source}
-			return new (module.exports.UtilityScript())(globalThis, false).evaluate(true, false, \${JSON.stringify(fun.toString())}, 1, \${JSON.stringify(serialized)});
+			return new (module.exports.UtilityScript())(globalThis, false).evaluate(true, false, \${JSON.stringify(fun.toString())}, [\${JSON.stringify(serialized)}], []);
 		})()\`;
 	`);
 
