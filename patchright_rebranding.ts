@@ -153,6 +153,19 @@ export function patchRebranding(): void {
 			});
 
 			fs.writeFileSync(
+				"packages/patchright/patchright-cli.js",
+				`#!/usr/bin/env node
+const { program } = require('patchright-core/lib/tools/cli-client/program');
+
+program().catch(error => {
+  console.error(error.message);
+  process.exit(1);
+});
+`,
+				"utf8",
+			);
+
+			fs.writeFileSync(
 				"packages/patchright-core/README.md",
 				"# patchright-core\n\nThis package contains the no-browser flavor of [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright).",
 				"utf8",
@@ -205,6 +218,7 @@ export function patchRebranding(): void {
 				packageJson.repository["url"] = "https://github.com/Kaliiiiiiiiii-Vinyzu/patchright";
 				packageJson.bin = {
 					patchright: "cli.js",
+					"patchright-cli": "patchright-cli.js",
 				};
 				packageJson.dependencies = {
 					"patchright-core": packageJson.version,
