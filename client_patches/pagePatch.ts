@@ -25,4 +25,14 @@ export function patchPage(project: Project) {
 		bumpAssertMaxArguments(assertDefined(calls.find(call => call.getExpression().getText() === "assertMaxArguments")));
 		assertDefined(calls.find(call => call.getExpression().getText() === `this._mainFrame.${methodName}`)).addArgument("options");
 	}
+
+	// -- Constructor --
+	// The server only records requests while somebody listens to them.
+	const requestFailedEvent = assertDefined(
+		pageClass
+			.getConstructors()[0]
+			.getDescendantsOfKind(SyntaxKind.ArrayLiteralExpression)
+			.find(event => event.getText() === "[Events.Page.RequestFailed, 'requestFailed']"),
+	);
+	requestFailedEvent.replaceWithText(`${requestFailedEvent.getText()}, [Events.Page.WebSocket, 'webSocket']`);
 }
