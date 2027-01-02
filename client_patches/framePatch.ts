@@ -108,4 +108,14 @@ export function patchFrame(project: Project) {
 		)
 	).asKindOrThrow(SyntaxKind.CallExpression);
 	addChannelCallProperty(waitForFunctionCall, "isolatedContext", "options.isolatedContext ?? true");
+
+	// -- _setupNavigationWaiter Method --
+	// Tell the server which frame waits for a navigation.
+	const createWaiterCall = assertDefined(
+		frameClass
+			.getMethodOrThrow("_setupNavigationWaiter")
+			.getDescendantsOfKind(SyntaxKind.NewExpression)
+			.find(call => call.getText() === "new Waiter(this._page!, '')"),
+	);
+	createWaiterCall.replaceWithText("new Waiter(this, '')");
 }
